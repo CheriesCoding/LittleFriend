@@ -2003,7 +2003,7 @@ function advanceWalk(now){
  walk.x+=dx/d*stride;walk.y+=dy/d*stride;walk.moving=true;if(Math.abs(dx)>1)walk.dir=Math.sign(dx);
  if(stride===d){if(a)arriveRoomAction(now);else walk.until=now+1800+rnd()*2200}
 }
-function roomMessage(){var a=walk.activity;if(!a)return null;if(a.phase==='walk')return a.kind==='play'?'Mein Spielzeug: '+roomTheme().toy+'...':roomSpots[a.kind].label;if(a.item&&GIFT_ART[a.item])return GIFT_ART[a.item].verb;if(a.kind==='play')return roomTheme().play;if(a.ambient)return 'Was ist da draußen?';return null}
+function roomMessage(){var a=walk.activity;if(!a)return null;if(a.phase==='walk')return a.kind==='play'?'Mein Spielzeug: '+roomTheme().toy+'...':roomSpots[a.kind].label;if(a.item&&GIFT_ART[a.item])return GIFT_ART[a.item].verb;if(a.kind==='play')return roomTheme().play;if(a.kind==='look')return roomTheme().view||'Was ist da draußen?';return null}
 function chooseAmbient(now){
  var candidates=[null,null,'play','look'].concat(Object.keys(ownedGiftKinds()).map(function(id){return 'item-'+id}));
  candidates=candidates.filter(function(k){return k===null||(k!==walk.lastAmbient&&(!walk.cooldown[k]||now>=walk.cooldown[k]))});
@@ -2062,11 +2062,11 @@ function decor(e){
 }
 // Unlocks are part of the local save. No real-money purchases or account required.
 var ROOM_THEMES={
- home:{name:'Pastellzimmer',hint:'Von Anfang an',toy:'Ball',play:'Ich spiele mit dem Ball!',wall:['#bdb1e7','#ebc6f4','#beaddf','#b2a1db','#eac5f0','#f5d6f5'],floor:['#efbfd1','#f7ccd9','#e6abc3','#e8adc4'],trim:['#a982b9','#f4d0e4','#996fac','#c396ba'],rug:['#d79dd7','#eec4f1','#e4b7ed'],bed:['#89668e','#b68bbd','#92c6e7','#afdeee','#795d83']},
- forest:{name:'Baumhaus',hint:'15 Spielmünzen',cost:15,toy:'Tannenzapfen',play:'Ich rolle meinen Tannenzapfen!',wall:['#8eaa8b','#c7ddb2','#9ab188','#8fa579','#d7d4a3','#bac798'],floor:['#b18970','#d3ac83','#ae876b','#c19979'],trim:['#8b6c58','#f0d7a2','#79664d','#9e805a'],rug:['#68946f','#aaca94','#91be82'],bed:['#80644f','#aa8865','#7aa982','#b2cba0','#6c5747']},
- space:{name:'Weltraumzimmer',hint:'Erwachsen werden',adult:true,toy:'Rakete',play:'Meine kleine Rakete fliegt!',wall:['#30365e','#59668e','#38456c','#303858','#7382aa','#8c9bbb'],floor:['#515d85','#6d7da2','#485577','#657295'],trim:['#3b486c','#c7d8ed','#4b517b','#9cafd6'],rug:['#9377bb','#bca4e5','#a58cd2'],bed:['#485478','#6e82a9','#a3c6f2','#c9daf5','#354569']},
- snow:{name:'Schneehütte',hint:'Weihnachtsstern sammeln',gift:'winter',toy:'Schlitten',play:'Ich schiebe meinen Schlitten!',wall:['#a7c7df','#d4e9f5','#aecbde','#9cbad3','#dbeef6','#f1f8fb'],floor:['#b49789','#e3c9b8','#b89484','#d2b4a1'],trim:['#728eac','#f3e4d8','#82a2bd','#9fbfce'],rug:['#9abbd8','#c7e2f5','#a5cce8'],bed:['#7798b1','#a6c8dd','#e2a0a9','#f7c5c6','#62849e']},
- spooky:{name:'Kürbishaus',hint:'Halloween-Kürbis sammeln',gift:'halloween',toy:'Geisterlaterne',play:'Meine Laterne leuchtet!',wall:['#493756','#8f709c','#665171','#564063','#a38ab1','#b399bd'],floor:['#89636a','#bd8980','#9c6565','#b17873'],trim:['#5c405e','#e1b58b','#735272','#aa808c'],rug:['#ba7957','#e9b17c','#d4996b'],bed:['#785777','#a8789b','#e6b486','#f6cc9d','#59435c']}
+ home:{name:'Zuckerzimmer',hint:'Von Anfang an',toy:'Bonbon',play:'Ich rolle mein Bonbon!',view:'Ich schaue aus dem Zuckerfenster!',wall:['#bdb1e7','#ebc6f4','#beaddf','#b2a1db','#eac5f0','#f5d6f5'],floor:['#efbfd1','#f7ccd9','#e6abc3','#e8adc4'],trim:['#a982b9','#f4d0e4','#996fac','#c396ba'],rug:['#d79dd7','#eec4f1','#e4b7ed'],bed:['#89668e','#b68bbd','#92c6e7','#afdeee','#795d83']},
+ forest:{name:'Blumengarten',hint:'15 Spielmünzen',cost:15,toy:'Schmetterling',play:'Ich jage den Schmetterling!',view:'Ich beobachte den Teich!',wall:['#8eaa8b','#c7ddb2','#9ab188','#8fa579','#d7d4a3','#bac798'],floor:['#b18970','#d3ac83','#ae876b','#c19979'],trim:['#8b6c58','#f0d7a2','#79664d','#9e805a'],rug:['#68946f','#aaca94','#91be82'],bed:['#80644f','#aa8865','#7aa982','#b2cba0','#6c5747']},
+ space:{name:'Raumstation',hint:'Erwachsen werden',adult:true,toy:'Rakete',play:'Meine kleine Rakete fliegt!',view:'Ich beobachte den Planeten!',wall:['#30365e','#59668e','#38456c','#303858','#7382aa','#8c9bbb'],floor:['#515d85','#6d7da2','#485577','#657295'],trim:['#3b486c','#c7d8ed','#4b517b','#9cafd6'],rug:['#9377bb','#bca4e5','#a58cd2'],bed:['#485478','#6e82a9','#a3c6f2','#c9daf5','#354569']},
+ snow:{name:'Winterland',hint:'Weihnachtsstern sammeln',gift:'winter',toy:'Schlitten',play:'Ich schiebe meinen Schlitten!',view:'Ich beobachte die Schneeflocken!',wall:['#a7c7df','#d4e9f5','#aecbde','#9cbad3','#dbeef6','#f1f8fb'],floor:['#b49789','#e3c9b8','#b89484','#d2b4a1'],trim:['#728eac','#f3e4d8','#82a2bd','#9fbfce'],rug:['#9abbd8','#c7e2f5','#a5cce8'],bed:['#7798b1','#a6c8dd','#e2a0a9','#f7c5c6','#62849e']},
+ spooky:{name:'Gruselwald',hint:'Halloween-Kürbis sammeln',gift:'halloween',toy:'Geisterlaterne',play:'Meine Laterne leuchtet!',view:'Ich schaue zum Gruselhaus!',wall:['#493756','#8f709c','#665171','#564063','#a38ab1','#b399bd'],floor:['#89636a','#bd8980','#9c6565','#b17873'],trim:['#5c405e','#e1b58b','#735272','#aa808c'],rug:['#ba7957','#e9b17c','#d4996b'],bed:['#785777','#a8789b','#e6b486','#f6cc9d','#59435c']}
 };
 function themeId(id){return Object.prototype.hasOwnProperty.call(ROOM_THEMES,id)?id:'home'}
 function roomTheme(){return ROOM_THEMES[themeId(S.room)]}
@@ -2079,31 +2079,94 @@ function showRooms(){syncRoomUnlocks();var cards=Object.keys(ROOM_THEMES).map(fu
 function selectRoom(id){if(themeId(id)!==id)return false;syncRoomUnlocks();var t=ROOM_THEMES[id];if(!S.rooms.includes(id)){if(!t.cost||S.coins<t.cost)return false;S.coins-=t.cost;S.rooms.push(id)}S.room=id;save();resetWalk();anim=null;closeOv();say(t.name,2500);render();return true}
 $('rooms').addEventListener('click',function(){if(mode==='rooms'){closeOv();return}if(!mode)showRooms()});
 ovEl.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.room-card');if(b&&mode==='rooms'&&!b.disabled)selectRoom(b.getAttribute('data-room'))});
-function themeWindow(id,dark,e){
- if(id==='space'){rect(77,25,38,40,'#293350');[[82,30],[111,34],[89,39],[102,28],[80,55],[109,61]].forEach(function(p){rect(p[0],p[1],2,2,'#fff0bd')});rect(97,48,13,13,'#b59fd8');rect(94,52,19,5,'#b59fd8');line(91,59,114,49,'#f1cb85',2);return}
- if(id==='forest'){rect(77,25,38,40,dark?'#6b8793':'#b9e3dd');poly([[77,65],[86,42],[95,65]],'#628e73');poly([[88,65],[100,32],[114,65]],'#4e8069');poly([[100,65],[110,45],[115,57],[115,65]],'#82a57b');return}
- if(id==='snow'){rect(77,25,38,40,dark?'#7b90bb':'#b8deee');poly([[77,65],[92,34],[107,65]],'#f3f5ff');poly([[92,65],[106,43],[115,55],[115,65]],'#d6e5f4');rect(77,59,38,6,'#eff7fb');return}
- if(id==='spooky'){rect(77,25,38,40,'#625776');rect(100,29,10,10,'#ffe0a2');rect(83,45,2,2,'#f0cad8');poly([[77,62],[86,47],[93,62]],'#493952');poly([[92,65],[104,41],[115,65]],'#4d3e60');rect(77,62,38,3,'#493952');return}
- rect(77,25,38,40,dark?'#6c73b3':'#9edfee');rect(77,49,38,16,dark?'#828bc0':'#b0d7b6');if(dark){rect(102,29,8,10,'#fff1c1');rect(107,27,5,7,'#6c73b3');rect(83,31,2,2,'#fff1c1')}else{rect(99,30,9,9,'#fff1a1');rect(80,39,12,4,'#f7f9ff');rect(84,36,7,3,'#f7f9ff');if(e&&(e.id==='winter'||e.id==='snow'))rect(77,49,38,16,'#eaf5fc')}
+// Each world has its own landscape, resting spot, horizon and decoration.
+// All five keep the same walkable foreground so the existing depth/interaction logic works.
+function pixelCircle(x,y,r,c){for(var dy=-r;dy<=r;dy++){var dx=Math.floor(Math.sqrt(r*r-dy*dy));rect(x-dx,y+dy,dx*2+1,1,c)}}
+function pixelEllipse(x,y,rx,ry,c){for(var dy=-ry;dy<=ry;dy++){var dx=Math.floor(rx*Math.sqrt(1-dy*dy/(ry*ry)));rect(x-dx,y+dy,dx*2+1,1,c)}}
+function smallHeart(x,y,c){rect(x+1,y,4,3,c);rect(x+7,y,4,3,c);rect(x,y+3,12,4,c);rect(x+2,y+7,8,2,c);rect(x+4,y+9,4,2,c)}
+function pine(x,y,w,h,body,shade,snow){rect(x-2,y+h-8,5,12,'#8f746a');for(var i=0;i<3;i++){var top=y+i*h*.25,spread=w*(.27+i*.12);poly([[x,top],[x-spread,top+h*.48],[x+spread,top+h*.48]],body);poly([[x,top],[x+spread,top+h*.48],[x+3,top+h*.48]],shade);if(snow)poly([[x,top],[x-spread*.45,top+h*.22],[x+spread*.18,top+h*.16],[x+spread*.6,top+h*.29]],snow)}}
+function flower(x,y,c){rect(x,y,2,8,'#558659');rect(x-3,y+3,4,2,'#83ba6c');rect(x-3,y-3,8,5,c);rect(x-1,y-5,4,9,c);rect(x-1,y-1,4,3,'#fff0a7')}
+function cloud(x,y,c){rect(x+5,y,16,5,c);rect(x,y+5,28,5,c);rect(x+3,y+10,23,3,c)}
+function gardenWorld(dark,e){
+ rect(0,0,192,192,dark?'#819bb4':'#a9dce6');if(dark){pixelCircle(153,22,10,'#f8eab9');pixelCircle(158,18,8,'#819bb4');rect(102,20,2,2,'#fff1c8')}else{pixelCircle(152,22,11,'#ffe398');cloud(54,16,'#f8f4e3');cloud(111,38,'#f8f4e3')}
+ poly([[0,77],[29,34],[58,57],[89,30],[128,69],[157,43],[192,74],[192,102],[0,102]],'#80b995');poly([[0,86],[37,58],[67,80],[112,52],[147,77],[192,55],[192,111],[0,111]],'#689b7b');
+ rect(0,87,192,105,'#a5cf78');poly([[0,104],[192,104],[192,192],[0,192]],'#bce18a');for(var k=0;k<8;k++){var x=(k*41+12)%192,y=111+(k*29)%76;rect(x,y,4,1,'#93b96a');rect(x+2,y-2,1,3,'#93b96a')}
+ // Split garden fence and a flower-lined pond beyond the walking area.
+ rect(58,72,84,5,'#c9a477');rect(58,83,84,4,'#c9a477');for(var x=60;x<148;x+=14){rect(x,68,4,24,'#e2bf8e');rect(x+1,65,2,3,'#e2bf8e')}
+ pixelEllipse(104,95,37,11,'#6eb6b8');pixelEllipse(104,93,30,7,'#a8e1da');rect(87,92,9,2,'#f4f3cd');rect(115,96,7,2,'#d7f0e2');
+ // The resting spot is a flower-shaded hammock, not an indoor bed.
+ rect(17,51,5,45,'#8c674e');rect(48,57,4,38,'#8c674e');pixelCircle(20,46,21,'#5f9b68');pixelCircle(36,38,19,'#73bc78');pixelCircle(9,35,18,'#8bd68b');line(19,66,23,83,'#b17f73',2);line(50,66,44,83,'#b17f73',2);poly([[20,80],[31,89],[44,85],[49,79],[44,91],[30,96],[19,88]],'#eaa3b0');rect(27,87,14,3,'#fff0c8');
+ // A little orchard and flower beds at the edges, with a different horizon from the rooms.
+ rect(172,48,5,49,'#946d50');pixelCircle(174,38,15,'#68aa68');pixelCircle(164,29,14,'#80bf70');pixelCircle(182,29,11,'#8ec981');[ [166,37],[180,34],[173,45] ].forEach(function(p){rect(p[0],p[1],5,5,e&&e.id==='winter'?'#ffeb9c':'#ea8f98')});
+ [[12,107,'#e79cb8'],[23,114,'#ffd77d'],[7,128,'#f5e1b4'],[180,129,'#ec9aa7'],[168,117,'#f2d47f'],[187,110,'#b4a1db'],[8,176,'#f5c99d'],[181,177,'#efabc7']].forEach(function(p){flower(p[0],p[1],p[2])});
+ // stepping stones provide a visual path, not an indoor grid
+ [[94,116,7,3],[87,132,9,4],[100,153,12,5],[92,177,14,5]].forEach(function(p){pixelEllipse(p[0],p[1],p[2],p[3],'#e8d7a2')});
 }
+function snowWorld(dark,e){
+ rect(0,0,192,192,dark?'#788ebc':'#b8e4ed');if(dark){pixelCircle(140,20,10,'#f4e7bc');pixelCircle(145,16,8,'#788ebc');for(var i=0;i<13;i++)rect((i*37+7)%192,6+(i*19)%45,2,2,'#f5f4ed')}else cloud(78,15,'#f6fcfb');
+ poly([[0,86],[38,27],[74,79],[111,22],[153,77],[192,50],[192,110],[0,110]],'#c4d6eb');poly([[38,27],[22,52],[38,43],[52,60]],'#f6f9fd');poly([[111,22],[92,52],[109,42],[125,60]],'#fcfcfa');
+ poly([[0,87],[26,68],[62,84],[100,70],[136,81],[192,65],[192,192],[0,192]],'#e6f4f7');poly([[0,115],[70,92],[118,104],[192,88],[192,192],[0,192]],'#f3f9f9');
+ [[70,111,19,4],[138,123,20,4],[94,170,28,6],[28,177,17,5],[171,171,15,3]].forEach(function(q){pixelEllipse(q[0],q[1],q[2],q[3],'#cfe4ee')});
+ // An igloo with a tiny sleeping den. The opening is where the pet rests.
+ pixelEllipse(31,83,27,17,'#90b5d3');pixelEllipse(31,77,26,22,'#d4e9f4');rect(5,79,52,16,'#d4e9f4');[66,76,86].forEach(function(y){rect(9,y,44,1,'#a6c8dd')});[18,38].forEach(function(x){rect(x,64,1,12,'#a6c8dd')});[14,34,47].forEach(function(x){rect(x,77,1,10,'#a6c8dd')});pixelCircle(31,83,10,'#7c9fbd');rect(21,83,21,12,'#7c9fbd');pixelCircle(31,84,7,'#526e9c');rect(24,84,14,10,'#526e9c');rect(24,92,15,3,'#dca2b4');
+ pine(149,24,52,62,'#679d9c','#4f8586','#edf4fb');pine(179,43,35,49,'#80b6b0','#699a9b','#f2f8fc');
+ // A friendly snowman, a crooked carrot, a scarf and a sled instead of a rug.
+ pixelCircle(126,89,13,'#c2dbe9');pixelCircle(126,86,12,'#f9fcfb');pixelCircle(126,67,9,'#e4f2f6');pixelCircle(125,65,8,'#fcfcf8');rect(121,63,2,2,'#576982');rect(128,63,2,2,'#576982');rect(128,66,6,2,'#efa16a');rect(117,73,17,3,'#e39ab1');rect(131,76,3,7,'#e39ab1');rect(122,83,2,3,'#7c94b0');line(114,79,105,73,'#9b7c5e',2);line(138,79,146,73,'#9b7c5e',2);
+ for(var j=0;j<20;j++){var x=(j*31+8)%192,y=8+(j*17)%90;rect(x,y,1+(j%2),1+(j%2),'#f8fbff')}
+}
+function spookyWorld(e){
+ rect(0,0,192,192,'#3b3557');pixelCircle(104,23,18,'#ffe2a4');pixelCircle(111,16,15,'#3b3557');[[18,15],[46,26],[132,13],[156,31],[176,12]].forEach(function(p){rect(p[0],p[1],2,2,'#d9c7d5')});
+ poly([[0,80],[25,61],[60,75],[101,49],[143,68],[192,43],[192,111],[0,111]],'#59516f');poly([[0,101],[39,78],[72,94],[111,74],[146,91],[192,75],[192,192],[0,192]],'#6f667f');rect(0,116,192,76,'#877c93');
+ // Haunted house on the horizon, crooked roof and warm glow.
+ rect(126,44,42,49,'#51425f');poly([[119,45],[146,22],[175,45]],'#302b47');rect(147,31,9,12,'#302b47');rect(134,54,10,14,'#cfb37d');rect(135,60,8,2,'#51425f');rect(155,57,7,10,'#e1ba7a');rect(145,75,11,18,'#302b47');rect(152,83,2,2,'#c6a575');
+ // Twisted silhouettes and a snug ghost's sleeping nook.
+ line(24,26,20,90,'#3b304d',9);line(25,42,9,22,'#3b304d',5);line(25,56,48,35,'#3b304d',6);line(13,31,4,26,'#3b304d',3);line(40,42,52,39,'#3b304d',3);
+ pixelEllipse(31,91,23,8,'#58455f');poly([[10,84],[19,75],[43,75],[52,84],[45,95],[17,95]],'#ad83b5');poly([[15,84],[22,79],[39,79],[47,84],[41,91],[20,91]],'#dbc0d6');rect(22,80,10,5,'#f0d7dc');
+ // Worn stone path, whimsical headstones and little glowing pumpkins.
+ [[89,116,12,5],[102,138,15,6],[86,160,20,7],[102,183,25,8]].forEach(function(q){pixelEllipse(q[0],q[1],q[2],q[3],'#a99aab')});
+ [[66,83],[176,87],[8,109]].forEach(function(q){rect(q[0]-5,q[1]-11,10,14,'#5d536e');rect(q[0]-3,q[1]-14,6,4,'#5d536e');rect(q[0]-7,q[1]+3,14,3,'#554b64');rect(q[0]-1,q[1]-8,2,4,'#a89bb0')});
+ [[57,106],[175,116],[16,162]].forEach(function(q){pixelEllipse(q[0],q[1],7,5,'#b8765e');pixelEllipse(q[0],q[1]-1,6,4,'#e5a56f');rect(q[0]-1,q[1]-7,3,4,'#799165');rect(q[0]-4,q[1]-2,2,2,'#574258');rect(q[0]+2,q[1]-2,2,2,'#574258');rect(q[0]-1,q[1]+1,3,1,'#574258')});
+ for(var k=0;k<5;k++){rect(k*42,103+(k%2)*3,21,2,'#b9aabc')}
+}
+function candyWorld(dark,e){
+ rect(0,0,192,192,'#f3c6df');rect(0,0,192,96,'#f5d4eb');poly([[0,0],[20,20],[20,92],[0,111]],'#dcaecf');poly([[192,0],[172,20],[172,92],[192,111]],'#dcaecf');
+ for(var i=24;i<172;i+=25){smallHeart(i,9,'#f2a9ce');smallHeart(i+8,55,'#eed0ea')}
+ rect(0,91,192,7,'#b98cbc');rect(0,98,192,94,'#f7d8e6');
+ // Candy-shop checkerboard floor in perspective.
+ for(var row=0;row<5;row++){var yy=98+row*row*5+row*4,ny=98+(row+1)*(row+1)*5+(row+1)*4;if(yy>=192)break;ny=Math.min(ny,192);for(var col=-6;col<7;col++){if((row+col)%2!==0)continue;var a=(yy-98)*.20+10,b=(ny-98)*.20+10;poly([[96+col*a,yy],[96+(col+1)*a,yy],[96+(col+1)*b,ny],[96+col*b,ny]],'#efbfd8')}}
+ // A scalloped arched window, not a square frame.
+ pixelEllipse(97,42,33,26,'#b683b4');rect(64,43,66,32,'#b683b4');pixelEllipse(97,42,29,22,'#fff1d9');rect(68,42,58,29,'#fff1d9');pixelEllipse(97,42,24,18,dark?'#aab0d9':'#b0e1e9');rect(73,42,48,24,dark?'#aab0d9':'#b0e1e9');pixelCircle(109,37,5,'#fff4c4');cloud(80,48,'#fff5ee');rect(94,24,4,42,'#fff1d9');rect(68,69,58,5,'#e5adcc');
+ // Canopy cushion and a cupcake shelf.
+ rect(11,54,4,41,'#b583b0');rect(46,54,4,41,'#b583b0');poly([[7,55],[30,41],[54,55],[48,59],[12,59]],'#eba9cb');smallHeart(24,45,'#fff1e0');rect(13,73,35,20,'#b48bb6');rect(15,76,31,14,'#f8b8d5');rect(15,76,14,7,'#fff0d9');rect(10,91,41,4,'#bd8ab4');
+ rect(137,53,48,5,'#b987af');rect(140,58,4,34,'#b987af');rect(177,58,4,34,'#b987af');[146,165].forEach(function(x){poly([[x,44],[x+13,44],[x+10,52],[x+3,52]],'#d29b95');pixelCircle(x+6,43,7,'#f4a8cc');rect(x+5,35,3,4,'#e57c98')});
+ // Heart-shaped rug: this is the only room with an indoor heart rug.
+ pixelCircle(76,132,21,'#dc9dc7');pixelCircle(116,132,21,'#dc9dc7');poly([[55,131],[137,131],[96,176]],'#dc9dc7');pixelCircle(77,132,17,'#f3b8d6');pixelCircle(115,132,17,'#f3b8d6');poly([[60,132],[132,132],[96,166]],'#f3b8d6');
+ if(e&&e.id==='winter'){[134,148,162,176].forEach(function(x,i){line(x,7,x,16,'#b389b1');pixelCircle(x,18,4,i%2?'#f2c56a':'#e69ec1')})}
+}
+function spaceWorld(){
+ rect(0,0,192,192,'#66799b');rect(0,0,192,99,'#364968');
+ // A panoramic hull looking onto a planet and rings, with no regular house window.
+ poly([[14,14],[178,14],[189,29],[189,73],[178,90],[14,90],[3,73],[3,29]],'#9aaec8');poly([[19,19],[173,19],[184,32],[184,70],[173,85],[19,85],[8,70],[8,32]],'#252e4d');for(var i=0;i<22;i++)rect(16+(i*31)%158,23+(i*17)%59,1+i%2,1+i%2,'#dce4f2');
+ pixelCircle(111,49,22,'#d5a5bc');pixelCircle(103,46,19,'#bc90bc');line(80,61,142,38,'#f5d3a9',3);line(82,64,142,41,'#d7acd4',1);pixelCircle(47,37,6,'#a2c6e7');rect(43,38,9,2,'#d7e4f3');
+ rect(0,90,192,8,'#c6d6e5');rect(0,98,192,94,'#6e84ad');for(var y=105;y<191;y+=20)rect(0,y,192,1,'#52668c');line(45,99,15,192,'#50678f');line(145,99,177,192,'#50678f');
+ pixelEllipse(96,148,40,28,'#50668e');pixelEllipse(96,146,35,25,'#a0b6d2');pixelEllipse(96,146,30,20,'#7c95bc');for(var j=0;j<8;j++){var a=j*Math.PI/4;rect(95+Math.cos(a)*33,145+Math.sin(a)*23,3,3,'#e0e0e8')}
+ // Left sleep pod and right wall control console.
+ poly([[6,69],[13,62],[44,62],[52,69],[52,94],[5,94]],'#adbed3');rect(10,69,36,19,'#4b638c');rect(12,75,28,13,'#98b7de');rect(15,76,12,6,'#d6e1ee');rect(5,90,47,5,'#536888');
+ poly([[141,67],[180,67],[186,90],[134,90]],'#bbcde0');rect(144,70,31,13,'#5e7399');[148,155,162,169].forEach(function(x,i){rect(x,75,3,4,i%2?'#efacc8':'#a7e2c6')});rect(140,91,39,4,'#627b9f');
+}
+
 function themeToy(id,x,y,playing,now){
- if(id==='forest'){rect(x-3,y-9,6,2,'#6e7350');rect(x-5,y-7,10,14,'#765c54');rect(x-7,y-4,14,9,'#765c54');for(var i=0;i<3;i++){rect(x-4+(i%2),y-6+i*5,8,3,'#b28a60');rect(x-1,y-6+i*5,2,3,'#e1ba7d')}return}
+ if(id==='forest'){var spread=playing?4+Math.round(Math.abs(Math.sin(now/160))*4):6;rect(x-1,y-5,2,10,'#7e526e');rect(x-spread,y-7,spread-1,6,'#e99dbe');rect(x+2,y-7,spread-1,6,'#e99dbe');rect(x-spread+2,y-6,3,3,'#ffe0a2');rect(x+3,y-6,3,3,'#ffe0a2');rect(x-spread+1,y,spread-1,4,'#b598d8');rect(x+2,y,spread-1,4,'#b598d8');return}
  if(id==='space'){poly([[x,y-12],[x-5,y-4],[x-5,y+7],[x+5,y+7],[x+5,y-4]],'#d5e5f5');rect(x-3,y-3,6,5,'#778bc4');rect(x-7,y+3,3,7,'#e79aa4');rect(x+4,y+3,3,7,'#e79aa4');if(playing){rect(x-2,y+7,4,5,'#ffc25c');rect(x-1,y+10,2,4,'#ffe6a3')}return}
  if(id==='snow'){rect(x-9,y+6,18,3,'#477b9d');rect(x-8,y+3,16,2,'#a5e0e7');rect(x-7,y-3,14,5,'#d9777c');rect(x-5,y-1,2,7,'#a77370');rect(x+4,y-1,2,7,'#a77370');return}
  if(id==='spooky'){rect(x-6,y-8,12,16,'#765477');rect(x-4,y-6,8,11,playing?'#ffe098':'#dfa96e');rect(x-2,y-3,4,5,'#fff0b0');rect(x-7,y+7,14,3,'#503a5d');rect(x-2,y-11,4,3,'#503a5d');return}
- rect(x-5,y-5,10,12,'#b25f8f');rect(x-7,y-3,14,8,'#b25f8f');rect(x-5,y-3,10,8,'#f3a5bd');rect(x-2,y-5,4,12,'#ffdc87');rect(x-4,y-3,3,3,'#fff0d4');
+ poly([[x-12,y-5],[x-7,y-2],[x-7,y+3],[x-12,y+6]],'#b692cf');poly([[x+12,y-5],[x+7,y-2],[x+7,y+3],[x+12,y+6]],'#b692cf');pixelCircle(x,y,7,'#c77fae');pixelCircle(x,y,5,'#f2b9d1');rect(x-1,y-5,2,10,'#ffe2a0');rect(x-3,y-4,2,2,'#fff3e0');
 }
 
 function drawRoom(e,now,id,preview){
- id=themeId(id||S.room);var t=ROOM_THEMES[id],w=t.wall,f=t.floor,r=t.rug,bed=t.bed,tr=t.trim,dark=!preview&&(sleepVisual()||new Date(now).getHours()<6||new Date(now).getHours()>=19);rect(0,0,192,192,w[0]);rect(0,0,192,96,w[1]);
- poly([[0,0],[24,18],[24,88],[0,102]],w[2]);poly([[192,0],[168,18],[168,88],[192,102]],w[3]);
- rect(24,18,144,72,w[4]);for(var i=30;i<168;i+=16)rect(i,20,2,66,w[5]);rect(0,91,192,6,tr[0]);rect(0,97,192,4,tr[1]);
- rect(0,101,192,91,f[0]);poly([[0,101],[192,101],[192,192],[0,192]],f[1]);
- for(var j=-3;j<10;j++)line(96+j*12,101,96+j*36,192,f[2]);[113,131,154,182].forEach(function(y){rect(0,y,192,1,f[3])});
- rect(69,24,54,51,tr[2]);rect(72,20,48,52,'#fff0d9');themeWindow(id,dark,e);rect(94,24,3,42,'#fff0d9');rect(76,43,40,3,'#fff0d9');rect(68,70,56,6,tr[3]);rect(66,70,60,3,'#fff0d9');
- rect(9,65,39,29,bed[0]);rect(13,60,32,28,bed[1]);rect(12,65,34,10,'#fff1da');rect(13,75,32,13,bed[2]);rect(13,78,32,3,bed[3]);rect(9,91,5,7,bed[4]);rect(43,91,5,7,bed[4]);
- poly([[65,118],[127,118],[153,164],[38,164]],r[0]);poly([[68,122],[124,122],[144,160],[47,160]],r[1]);poly([[76,128],[116,128],[129,153],[61,153]],r[2]);
- if(e&&!preview){decor(e);if(giftAvailable(e)||(walk.activity&&walk.activity.kind==='gift'&&walk.activity.phase==='walk'))giftBox(158,100,e.color)}else{rect(147,77,22,17,bed[1]);rect(145,75,26,4,tr[1]);rect(155,57,3,18,'#70a67d');rect(147,59,10,4,'#80bf8e');rect(158,62,10,4,'#80bf8e');rect(151,50,12,9,'#edc0b9')}
+ id=themeId(id||S.room);var t=ROOM_THEMES[id],tr=t.trim,dark=!preview&&(sleepVisual()||new Date(now).getHours()<6||new Date(now).getHours()>=19);
+ if(id==='forest')gardenWorld(dark,e);else if(id==='snow')snowWorld(dark,e);else if(id==='spooky')spookyWorld(e);else if(id==='space')spaceWorld();else candyWorld(dark,e);
+ if(!preview&&e&&(giftAvailable(e)||(walk.activity&&walk.activity.kind==='gift'&&walk.activity.phase==='walk')))giftBox(158,100,e.color);
  // The food and toy have their own physical positions in the room.
  var a=preview?null:walk.activity,eating=a&&a.kind==='eat'&&a.phase==='act',playing=a&&a.kind==='play'&&a.phase==='act';
  rect(28,153,24,3,'#c08da9');rect(29,144,22,10,'#8e628f');rect(27,143,26,4,'#a5e0e7');rect(30,147,20,5,'#72bfcf');rect(35,148,10,2,'#b8e4ed');
