@@ -1834,8 +1834,8 @@ function act(i){
  else if(i===4)med();
 }
 function light(){
- if(S.sleep){S.sleep=false;say('Licht an!');beep(660)}
- else{if(S.e>90){say('Ich bin nicht müde');return}S.sleep=true;say('Licht aus. Gute Nacht!');beep(440)}
+ if(S.sleep){S.sleep=false;wakeRoom();say('Licht an!');beep(660)}
+ else{if(S.e>90){say('Ich bin nicht müde');return}S.sleep=true;roomAction('sleep');say('Gute Nacht!');beep(440)}
  save();render();
 }
 function feed(i){
@@ -1843,20 +1843,21 @@ function feed(i){
  if(S.h>=95){say('Ich bin satt!');beep(200,.2);return}
  if(i===0){S.h=clamp(S.h+35);S.m=clamp(S.m+3);S.y=clamp(S.y-2);say('Mmmh, lecker!');if(rnd()<.35&&S.poop<4)S.poop++}
  else{S.h=clamp(S.h+12);S.m=clamp(S.m+10);S.hp=clamp(S.hp-1);S.y=clamp(S.y-2);say('Snack! Nom nom');if(rnd()<.15&&S.poop<4)S.poop++}
- play('eat',2200);beep(700);gain('feed',i===0?5:2,2*3600000);save();render();
+ roomAction('eat',2200);beep(700);gain('feed',i===0?5:2,2*3600000);save();render();
 }
 function clean(){
  if(!S.poop&&S.y>85){say('Ich bin schon sauber');return}
- S.poop=0;S.y=clamp(S.y+40);S.m=clamp(S.m+3);say('Blitzblank!');gain('clean',4,2*3600000);play('happy',1800);beep(880);save();render();
+ S.poop=0;S.y=clamp(S.y+40);S.m=clamp(S.m+3);say('Blitzblank!');gain('clean',4,2*3600000);roomAction('clean',1800);beep(880);save();render();
 }
 function med(){
  if(!S.sick){say('Ich bin nicht krank');beep(200,.2);return}
- S.sick=false;S.hp=clamp(S.hp+20);S.m=clamp(S.m-5);say('Medizin hilft!');gain('med',10,6*3600000);play('happy',1800);seq([523,659]);save();render();
+ S.sick=false;S.hp=clamp(S.hp+20);S.m=clamp(S.m-5);say('Medizin hilft!');gain('med',10,6*3600000);roomAction('medicine',1800);seq([523,659]);save();render();
 }
 function shuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function endGame(win,html){
  S.e=clamp(S.e-8);S.h=clamp(S.h-3);
- if(win){S.m=clamp(S.m+25);play('happy',2500);seq([523,659,784])}else{S.m=clamp(S.m+5);beep(200,.3)}
+ if(win){S.m=clamp(S.m+25);seq([523,659,784])}else{S.m=clamp(S.m+5);beep(200,.3)}
+ roomAction('play',2500);
  gain('play',win?8:3,7200000);save();
  openOv('end','<b>'+(win?'Gewonnen!':'Verloren')+'</b>'+html,['OK']);
 }
@@ -1950,7 +1951,7 @@ function pet(){
  if(S.dead)return['dead',0];
  var st=stage();if(st==='egg')return['egg'+sfx(),fr];
  var base=st+sfx();
- if(S.sleep){var sk='s_'+base;return[SPRITES[sk]?sk:base,fr,'sleep']}
+ if(sleepVisual()){var sk='s_'+base;return[SPRITES[sk]?sk:base,fr,'sleep']}
  if(anim&&anim.u>Date.now())return[base,fr,anim.k,anim];
  if(S.sick)return[base,fr,'sick'];
  return[base,fr];
@@ -1961,20 +1962,43 @@ function spr(c,k,f,x,y,s){
  for(var r=0;r<16;r++)for(var q=0;q<16;q++)if(fm[r]&&fm[r][q]==='#')c.fillRect(x+q*s,y+r*s,s,s);
 }
 // A 192px room, projected from rear floor (small) towards the foreground (large).
-// Movement is purely visual: care, growth and the saved game remain unchanged.
-var walk={x:96,y:159,tx:96,ty:159,until:0,last:0,dir:1,moving:false};
-var reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-function resetWalk(){walk={x:96,y:159,tx:96,ty:159,until:0,last:0,dir:1,moving:false}}
+// Care stats commit immediately; only the choreography is transient. A reload never loses a meal.
+var roomSpots={eat:{x:57,y:153,label:'Zum Fressnapf...'},sleep:{x:30,y:91,label:'Ab ins Bett...'},play:{x:132,y:153,label:'Zum Spielzeug...'},look:{x:96,y:110,label:'Aus dem Fenster schauen...'},clean:{x:75,y:160,label:'Saubermachen...'},medicine:{x:88,y:157,label:'Medizin holen...'},gift:{x:144,y:121,label:'Geschenk auspacken...'}};
+function makeWalk(){return{x:96,y:159,tx:96,ty:159,until:0,last:0,dir:1,moving:false,activity:null,asleep:false}}
+var walk=makeWalk(),reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+function resetWalk(){walk=makeWalk()}
 function depthScale(y){return 1.8+(Math.max(101,Math.min(177,y))-101)/76*2.15}
+function sleepVisual(){return S.sleep&&!S.dead&&(walk.asleep||!walk.activity||walk.activity.kind!=='sleep')}
+function wakeRoom(){if(walk.asleep){walk.x=roomSpots.sleep.x;walk.y=roomSpots.sleep.y;walk.tx=38;walk.ty=111}if(walk.activity&&walk.activity.kind==='sleep'){walk.activity=null;walk.tx=walk.x;walk.ty=walk.y}walk.asleep=false;walk.until=0}
+function roomAction(kind,duration,ambient){
+ if(S.dead||S.setup||stage()==='egg')return;
+ var spot=roomSpots[kind];if(!spot)return;
+ anim=null;walk.activity={kind:kind,phase:'walk',duration:duration||1600,ambient:!!ambient,end:0};walk.tx=spot.x;walk.ty=spot.y;walk.until=0;walk.asleep=false;
+ if(reducedMotion.matches){walk.x=spot.x;walk.y=spot.y;arriveRoomAction(Date.now())}
+}
+function arriveRoomAction(now){
+ var a=walk.activity;if(!a)return;walk.moving=false;
+ if(a.kind==='sleep'){walk.asleep=true;walk.activity=null;return}
+ a.phase='act';a.end=now+a.duration;
+ if(a.kind==='eat')anim={k:'eat',u:a.end,d:a.duration};else if(a.kind==='gift'||a.kind==='medicine'||a.kind==='clean')anim={k:'happy',u:a.end,d:a.duration};
+}
 function advanceWalk(now){
  var dt=walk.last?Math.min(.08,Math.max(0,(now-walk.last)/1000)):0;walk.last=now;
- if(S.setup||S.dead||S.sleep||S.sick||stage()==='egg'||mode||reducedMotion.matches||(anim&&anim.u>now)){walk.moving=false;return}
+ if(S.setup||S.dead||stage()==='egg'){walk.moving=false;walk.activity=null;return}
+ if(S.sleep&&!walk.asleep&&(!walk.activity||walk.activity.kind!=='sleep')){roomAction('sleep');if(!walk.last||!dt){walk.x=roomSpots.sleep.x;walk.y=roomSpots.sleep.y;arriveRoomAction(now)}}
+ if(!S.sleep&&walk.asleep)wakeRoom();
+ if(walk.asleep||mode){walk.moving=false;return}
+ var a=walk.activity;
+ if(a&&a.phase==='act'){walk.moving=false;if(now<a.end)return;walk.activity=null;walk.until=now+800+rnd()*900;a=null}
+ if(!a&&(S.sleep||S.sick||reducedMotion.matches||(anim&&anim.u>now))){walk.moving=false;return}
+ if(a&&reducedMotion.matches){walk.x=walk.tx;walk.y=walk.ty;arriveRoomAction(now);return}
  var dx=walk.tx-walk.x,dy=walk.ty-walk.y,d=Math.hypot(dx,dy);
- if(d<1){walk.moving=false;if(now>=walk.until){walk.tx=38+rnd()*116;walk.ty=103+rnd()*72;walk.until=now+1800+rnd()*2000}return}
- var stride=Math.min(d,dt*(10+depthScale(walk.y)*4));
+ if(d<1){walk.x=walk.tx;walk.y=walk.ty;walk.moving=false;if(a){arriveRoomAction(now);return}if(now>=walk.until){if(rnd()<.48){roomAction(rnd()<.55?'play':'look',1700,true)}else{walk.tx=38+rnd()*116;walk.ty=103+rnd()*72}walk.until=now+1800+rnd()*2000}return}
+ var stride=Math.min(d,dt*(a?30+depthScale(walk.y)*7:10+depthScale(walk.y)*4));
  walk.x+=dx/d*stride;walk.y+=dy/d*stride;walk.moving=true;if(Math.abs(dx)>1)walk.dir=Math.sign(dx);
- if(stride===d)walk.until=now+1100+rnd()*1800;
+ if(stride===d){if(a)arriveRoomAction(now);else walk.until=now+1100+rnd()*1800}
 }
+function roomMessage(){var a=walk.activity;if(!a)return null;if(a.phase==='walk')return roomSpots[a.kind].label;if(a.ambient)return a.kind==='play'?'Ich spiele mit dem Ball!':'Was ist da draußen?';return null}
 function rect(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function poly(points,c){cx.fillStyle=c;cx.beginPath();points.forEach(function(p,i){if(i)cx.lineTo(p[0],p[1]);else cx.moveTo(p[0],p[1])});cx.closePath();cx.fill()}
 function line(x1,y1,x2,y2,c,w){cx.beginPath();cx.strokeStyle=c;cx.lineWidth=w||1;cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
@@ -1991,7 +2015,7 @@ function seasonNow(d){
  e.key=yr+'-'+e.id;return e;
 }
 function giftAvailable(e){return !S.setup&&!S.dead&&stage()!=='egg'&&!Object.prototype.hasOwnProperty.call(S.gifts||{},e.key)}
-function claimGift(){var e=seasonNow();if(!giftAvailable(e))return;S.gifts[e.key]=e.item;S.m=clamp(S.m+8);save();say('Geschenk: '+e.item+'!',4000);if(!S.sleep)play('happy',1800);render()}
+function claimGift(){var e=seasonNow();if(!giftAvailable(e))return;S.gifts[e.key]=e.item;S.m=clamp(S.m+8);save();say('Geschenk: '+e.item+'!',4000);if(!S.sleep)roomAction('gift',1800);render()}
 $('gift').addEventListener('click',claimGift);
 $('collection').addEventListener('click',function(){if(mode){closeOv();return}var items=Object.keys(S.gifts||{}).sort().reverse().map(function(key){var e=document.createElement('div');e.textContent=S.gifts[key]+' · '+key.slice(0,4);return e.outerHTML});openOv('collection','<b>Meine Sammlung</b><div class="collect">'+(items.length?items.join(''):'Noch keine Geschenke gesammelt.')+'</div>',['OK'])});
 function giftBox(x,y,c){rect(x,y+15,22,3,'#b67d9c');rect(x+1,y+4,20,14,'#745473');rect(x+3,y+5,16,11,c);rect(x,y+3,22,5,'#fff0c1');rect(x+9,y+3,4,15,'#ed7298');rect(x+4,y,6,3,'#ed7298');rect(x+12,y,6,3,'#ed7298')}
@@ -2003,7 +2027,7 @@ function decor(e){
  else{rect(146,78,22,16,'#ba8090');rect(144,76,26,6,'#eab3a4');rect(155,56,3,21,'#60a887');rect(145,60,11,5,'#70bc91');rect(158,65,11,5,'#70bc91');rect(150,49,12,10,e.color);rect(154,51,4,5,'#ffe19a')}
 }
 function drawRoom(e,now){
- var dark=S.sleep;rect(0,0,192,192,'#bdb1e7');rect(0,0,192,96,'#ebc6f4');
+ var dark=sleepVisual()||new Date(now).getHours()<6||new Date(now).getHours()>=19;rect(0,0,192,192,'#bdb1e7');rect(0,0,192,96,'#ebc6f4');
  poly([[0,0],[24,18],[24,88],[0,102]],'#beaddf');poly([[192,0],[168,18],[168,88],[192,102]],'#b2a1db');
  rect(24,18,144,72,'#eac5f0');for(var i=30;i<168;i+=16)rect(i,20,2,66,'#f5d6f5');rect(0,91,192,6,'#a982b9');rect(0,97,192,4,'#f4d0e4');
  rect(0,101,192,91,'#efbfd1');poly([[0,101],[192,101],[192,192],[0,192]],'#f7ccd9');
@@ -2015,7 +2039,13 @@ function drawRoom(e,now){
  // Tiny bed on the rear left, rug under the friend.
  rect(9,65,39,29,'#89668e');rect(13,60,32,28,'#b68bbd');rect(12,65,34,10,'#fff1da');rect(13,75,32,13,'#92c6e7');rect(13,78,32,3,'#afdeee');rect(9,91,5,7,'#795d83');rect(43,91,5,7,'#795d83');
  poly([[65,118],[127,118],[153,164],[38,164]],'#d79dd7');poly([[68,122],[124,122],[144,160],[47,160]],'#eec4f1');poly([[76,128],[116,128],[129,153],[61,153]],'#e4b7ed');
- decor(e);if(giftAvailable(e))giftBox(158,100,e.color);
+ decor(e);if(giftAvailable(e)||(walk.activity&&walk.activity.kind==='gift'&&walk.activity.phase==='walk'))giftBox(158,100,e.color);
+ // The food and toy have their own physical positions in the room.
+ var a=walk.activity,eating=a&&a.kind==='eat'&&a.phase==='act',playing=a&&a.kind==='play'&&a.phase==='act';
+ rect(28,153,24,3,'#c08da9');rect(29,144,22,10,'#8e628f');rect(27,143,26,4,'#a5e0e7');rect(30,147,20,5,'#72bfcf');rect(35,148,10,2,'#b8e4ed');
+ if(a&&a.kind==='eat'){var nib=eating?Math.max(0,Math.ceil((a.end-now)/a.duration*4)):4;for(var i=0;i<nib;i++)rect(32+i*4,141-(i%2),4,3,'#bb825a')}
+ var bx=153+(playing?Math.round(Math.sin(now/140)*5):0),by=145-(playing&&!reducedMotion.matches?Math.round(Math.abs(Math.sin(now/155))*10):0);rect(145,156,17,3,'#c08da9');rect(bx-5,by-5,10,12,'#b25f8f');rect(bx-7,by-3,14,8,'#b25f8f');rect(bx-5,by-3,10,8,'#f3a5bd');rect(bx-2,by-5,4,12,'#ffdc87');rect(bx-4,by-3,3,3,'#fff0d4');
+
 }
 // Colorize the existing game's 16x16 artwork without changing species or stages.
 var coloredSprites=new Map(),palettes=[['#663b66','#f2a7c7','#ffd6e5'],['#594066','#f1be83','#ffe7ba'],['#356969','#82cda4','#b9efb6']];
@@ -2032,26 +2062,26 @@ function petBitmap(k,f){
 }
 function drawFriend(p,x,y,scale,flip,frame){var img=petBitmap(p[0],frame);if(!img)return;var w=Math.round(scale*16),bottom=15, FM=SPRITES[p[0]][frame%SPRITES[p[0]].length];while(bottom>0&&!FM[bottom].includes('#'))bottom--;var height=Math.round((bottom+1)*scale);cx.save();cx.translate(Math.round(x),Math.round(y-height));if(flip)cx.scale(-1,1);cx.imageSmoothingEnabled=false;cx.drawImage(img,-Math.floor(w/2),0,w,w);cx.restore()}
 function drawScene(now){
- if(!S)return;var e=seasonNow();drawRoom(e,now);advanceWalk(now);var p=pet(),o=p[2],x=walk.x,y=walk.y;
- if(S.dead||stage()==='egg'){x=96;y=151}if(S.sleep){x=30;y=100}var sc=depthScale(y)*(stage()==='baby'?.88:stage()==='child'?.96:1);if(stage()==='egg')sc=3.1;
- var bounce=o==='happy'?Math.abs(Math.sin(now/110))*9:walk.moving?Math.abs(Math.sin(now/95))*2:0;
+ if(!S)return;advanceWalk(now);var e=seasonNow();drawRoom(e,now);var p=pet(),o=p[2],x=walk.x,y=walk.y;var action=walk.activity;cv.className=sleepVisual()?'dark':'';
+ if(S.dead||stage()==='egg'){x=96;y=151}if(walk.asleep){x=30;y=91}var sc=depthScale(y)*(stage()==='baby'?.88:stage()==='child'?.96:1);if(stage()==='egg')sc=3.1;
+ var bounce=reducedMotion.matches?0:o==='happy'?Math.abs(Math.sin(now/110))*9:action&&action.phase==='act'&&action.kind==='play'?Math.abs(Math.sin(now/120))*5:walk.moving?Math.abs(Math.sin(now/95))*2:0;
  var frame=walk.moving?Math.floor(now/150):fr;rect(x-sc*6,y-2,sc*12,3,'#c08da9');drawFriend(p,x,y-bounce,sc,walk.dir<0,frame);
- if(o==='eat'&&p[3]){var pr=(p[3].u-now)/p[3].d;spr(cx,'food',0,Math.min(168,x+sc*5),y-13,pr>.55?2:1)}
- if(o==='happy')spr(cx,'heart',0,Math.min(169,x+16),Math.max(5,y-sc*16-15),2);
+ if(o==='eat'&&p[3]&&fr%2===0){rect(46,137,2,2,'#b9835e');rect(50,134,2,2,'#b9835e')}
+ if(o==='happy')spr(cx,'heart',0,Math.min(169,x+16),Math.max(5,y-sc*16-15),2);if(action&&action.phase==='act'&&action.kind==='look'){rect(x-9,y-sc*16-7,3,3,'#f9e08e');rect(x+5,y-sc*16-11,4,4,'#f9e08e')}
  if(o==='sleep'){cx.fillStyle='#62527f';cx.font='bold 12px monospace';cx.fillText('Z',52,48+(fr%2)*4);cx.font='bold 9px monospace';cx.fillText('z',60,38)}
  var pos=[[11,166],[166,160],[53,178],[132,177]];for(var i=0;i<Math.min(S.poop,4);i++)spr(cx,'poop',fr,pos[i][0],pos[i][1],1.2);
  if(!S.dead&&!S.sleep&&stage()!=='egg'&&fr%2===0){var n=needs();if(n.length)spr(cx,n[0]==='h'?'food':n[0]==='m'?'heart':n[0]==='k'?'medicine':'clean',0,Math.max(0,Math.min(168,x-10)),Math.max(1,y-sc*16-20),1.3)}
 }
-$('cv').addEventListener('click',function(e){if(mode||S.dead||S.setup)return;var bounds=cv.getBoundingClientRect(),x=(e.clientX-bounds.left)*192/bounds.width,y=(e.clientY-bounds.top)*192/bounds.height;if(x>=155&&x<=185&&y>=96&&y<=125&&giftAvailable(seasonNow())){claimGift();return}if(y>=101&&!S.sleep&&!S.sick&&stage()!=='egg'&&!reducedMotion.matches){walk.tx=Math.max(36,Math.min(156,x));walk.ty=Math.max(103,Math.min(177,y));walk.until=0}});
+$('cv').addEventListener('click',function(e){if(mode||S.dead||S.setup)return;var bounds=cv.getBoundingClientRect(),x=(e.clientX-bounds.left)*192/bounds.width,y=(e.clientY-bounds.top)*192/bounds.height;if(x>=155&&x<=185&&y>=96&&y<=125&&giftAvailable(seasonNow())){claimGift();return}if(stage()==='egg')return;if(x>=7&&x<=49&&y>=59&&y<=99){act(2);return}if(x>=26&&x<=54&&y>=139&&y<=157){act(0);return}if(x>=142&&x<=165&&y>=134&&y<=158){act(1);return}if(x>=65&&x<=125&&y>=20&&y<=78&&!S.sleep&&!S.sick){roomAction('look',1800,true);return}if(y>=101&&!S.sleep&&!S.sick&&!reducedMotion.matches&&(!walk.activity||walk.activity.ambient)){walk.activity=null;walk.tx=Math.max(36,Math.min(156,x));walk.ty=Math.max(103,Math.min(177,y));walk.until=0}});
 
 function render(){
  drawScene(Date.now());
  var event=seasonNow();$('seasonLabel').textContent=event.label;$('gift').hidden=!giftAvailable(event);
  $('hud').style.display=stage()==='egg'||S.dead?'none':'grid';
  ['h','m','y','e','hp'].forEach(function(k){var el=$('m'+k),val=Math.round(clamp(S[k]));el.style.width=val+'%';el.parentElement.setAttribute('role','meter');el.parentElement.setAttribute('aria-label',el.parentElement.previousElementSibling.textContent);el.parentElement.setAttribute('aria-valuemin','0');el.parentElement.setAttribute('aria-valuemax','100');el.parentElement.setAttribute('aria-valuenow',val)});
- cv.className=S.sleep&&!S.dead?'dark':'';
+ cv.className=sleepVisual()?'dark':'';
  var lb=$('lvb'),ad=!S.setup&&!S.dead&&stage()==='adult';lb.style.display=ad?'flex':'none';if(ad){$('lvt').textContent='LV '+S.lv;$('lvf').style.width=Math.min(100,S.xp)+'%'}
- var t=msgU>Date.now()?msgT:defMsg();msgEl.textContent=t;
+ var t=roomMessage()||(msgU>Date.now()?msgT:defMsg());msgEl.textContent=t;
  $('restart').style.display=S.dead?'block':'none';
  var a=bar.children;for(var j=0;j<a.length;j++)a[j].className='ab'+(j===sel?' sel':'');
 }
@@ -2195,7 +2225,7 @@ render();
  function fit(){
   w.style.zoom=1;
   var h=w.offsetHeight||700,cw=Math.max(w.offsetWidth,380);
-  var z=Math.min((innerWidth-16)/Math.max(w.offsetWidth,1),(innerHeight-16)/h,1.5);
+  var z=Math.min((innerWidth-16)/Math.max(w.offsetWidth,1),(innerHeight-32)/h,1.5);
   w.style.zoom=Math.min(1.5,z);
  }
  addEventListener('resize',fit);fit();setTimeout(fit,300);
