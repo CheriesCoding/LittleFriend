@@ -16,6 +16,24 @@ Ein kleines virtuelles Haustier für den Browser. Eine einzige HTML-Datei, keine
 - Wachstum: Baby nach dem Schlüpfen, Kind nach 1 Tag, Erwachsen nach 3 Tagen.
 - Der Spielstand liegt im Browser (localStorage) und gilt nur für dieses Gerät.
 
+## Buntes Pixel-Zimmer
+
+- Dein Tier erkundet das Zimmer selbstständig. Hinten wirkt es kleiner, vorne größer. Du kannst es auch mit einem Tipp auf den Boden zu einer Stelle schicken. Es schaut gelegentlich aus dem Fenster oder spielt mit dem Ball. Tippe auf Bett, Napf oder Ball, um die passende Pflegeaktion zu starten. Beim Füttern läuft es zum Napf und zum Schlafen ins Bett. Nach dem Minispiel spielt es noch kurz mit dem Ball. Die Pflegewerte werden sofort gespeichert; nur die Animation läuft danach. Bei Krankheit und im Schlaf bleibt es ansonsten stehen.
+- Die fünf farbigen Statusbalken zeigen Hunger, Laune, Hygiene, Energie und Gesundheit. Die ursprünglichen Pflegeaktionen, Arten und Wachstumsstufen bleiben erhalten.
+- Das Zimmer wechselt automatisch passend zur Jahreszeit. Weihnachten, Halloween und der jährliche Geburtstag (ab dem ersten Jahrestag) haben eigene Dekoration. Du kannst je Ereignis und Kalenderjahr ein Geschenk öffnen und in der Sammlung behalten. Geschenke und Geburtstag sind Bestandteil des lokalen Spielstands und des bestehenden Exports.
+- Die Bewegungsanimation respektiert die Systemeinstellung für reduzierte Bewegung. Bestehende Spielstände werden beim Laden ergänzt, nicht zurückgesetzt.
+
+## Tests
+
+Das Spiel selbst ist weiterhin ohne Installation spielbar. Die optionalen Logik- und Canvas-Tests laufen mit Node.js und `@napi-rs/canvas`:
+
+```sh
+npm install --no-save --package-lock=false @napi-rs/canvas
+node --test tests/room.test.cjs
+```
+
+Optionaler Browser-Test (Python mit Playwright und Chromium): `python tests/browser-smoke.py`. Er prüft mobile/kleine/Desktop-Ansicht, den alten Spielstand-Import, Schlüpfen, Pflege und gespeicherte Geschenke in einem frischen Testprofil.
+
 ## Entwicklermodus
 
 7-mal schnell auf den Schriftzug LITTLE FRIEND oben auf dem Ei tippen. Dort lässt sich die nächste Phase auslösen. Der Code ist in `index.html` zwischen `DEV-START` und `DEV-ENDE` markiert und kann vor einer Veröffentlichung entfernt werden.
