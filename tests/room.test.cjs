@@ -1,0 +1,24 @@
+// Node test harness for the existing single-file game. A real canvas renders the room;
+// a tiny DOM facade lets us exercise the game logic without a browser installation.
+// Run: node --test tests/room.test.cjs (requires @napi-rs/canvas).
+const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');const path=require('node:path');const {createCanvas}=require('@napi-rs/canvas');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+function game(seed){
+ const els=new Map(),storage=new Map([['tama1',JSON.stringify({s:seed,mu:true})]]);
+ function el(tag='div'){
+  const e={tagName:tag.toUpperCase(),children:[],style:{setProperty(){}},attrs:{},textContent:'',className:'',hidden:false,appendChild(c){this.children.push(c);c.parentElement=this;return c},addEventListener(){},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},querySelector(){return el()},getBoundingClientRect(){return {left:0,top:0,width:192,height:192}}};
+  if(tag==='canvas'){let c;Object.defineProperties(e,{width:{get(){return c?.width||16},set(v){c=createCanvas(v,c?.height||16)}},height:{get(){return c?.height||16},set(v){c=createCanvas(c?.width||16,v)}}});e.getContext=()=>{c ||= createCanvas(16,16);const ctx=c.getContext('2d');const original=ctx.drawImage.bind(ctx);ctx.drawImage=(img,...args)=>original(img.nativeCanvas||img,...args);return ctx};Object.defineProperty(e,'nativeCanvas',{get(){return c}})}
+  return e;
+ }
+ function get(id){if(!els.has(id)){const e=el(id==='cv'?'canvas':'div');if(id==='cv'){e.width=192;e.height=192}if(/^m(h|m|y|e|hp)$/.test(id)){e.parentElement=el();e.parentElement.previousElementSibling=el()}els.set(id,e)}return els.get(id)}
+ const doc={getElementById:get,createElement:el,createTextNode:()=>el(),documentElement:{style:{setProperty(){}}},body:el(),querySelector:()=>el(),addEventListener(){},hidden:false};
+ const context={console,document:doc,window:{matchMedia:()=>({matches:false}),addEventListener(){}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setInterval(){},setTimeout(){},requestAnimationFrame(){},Date,Math,Map,Set};
+ const code=script.replace('render();\n})();','render();\nglobalThis.hooks={seasonNow,depthScale,advanceWalk,drawScene,claimGift,giftAvailable,petBitmap,pet,render,feed,light,save,walk:()=>walk,state:()=>S,resetWalk};\n})();');
+ vm.runInNewContext(code,context);return {h:context.hooks,get,storage};
+}
+const seed=()=>({t:28810,h:65,m:60,y:70,e:50,hp:100,poop:0,sick:false,sleep:false,dead:false,last:Date.now(),sp:0,col:0,pat:0,setup:false,lv:1,xp:0,cd:{}});
+test('legacy save migrates and retains species, stats, and level',()=>{let {h}=game(seed());assert.equal(h.state().h,65);assert.equal(h.state().sp,0);assert.equal(Object.keys(h.state().gifts).length,0);assert.ok(h.state().born)});
+test('rear floor scales down; walking moves along both axes and pauses while asleep',()=>{let {h}=game(seed());assert.ok(h.depthScale(110)<h.depthScale(170));let w=h.walk(),now=Date.now();w.tx=64;w.ty=109;w.last=now;h.advanceWalk(now+80);assert.ok(w.x<96&&w.y<159);let x=w.x,y=w.y;h.state().sleep=true;h.advanceWalk(now+160);assert.equal(w.x,x);assert.equal(w.y,y)});
+test('seasonal event gifts once per year, saved in the legacy format',()=>{let {h,storage}=game(seed());let e=h.seasonNow();assert.ok(h.giftAvailable(e));h.claimGift();assert.equal(h.giftAvailable(e),false);assert.equal(h.state().m,68);h.claimGift();assert.equal(h.state().m,68);let data=JSON.parse(storage.get('tama1'));assert.equal(data.s.gifts[e.key],e.item);assert.equal(h.seasonNow(new Date(2026,11,24)).id,'winter');assert.equal(h.seasonNow(new Date(2026,9,31)).id,'halloween')});
+test('color room renders at every growth stage and for all three existing species',()=>{const {h,get}=game(seed());for(const sp of [0,1,2])for(const t of [0,10,28810,86410]){Object.assign(h.state(),{sp,t});h.render();assert.ok(h.petBitmap(h.pet()[0],0).nativeCanvas)}Object.assign(h.state(),{sp:0,t:28810});h.resetWalk();h.drawScene(Date.now());if(process.env.LF_PREVIEW_PATH){const panel=createCanvas(768,416),ctx=panel.getContext('2d');ctx.fillStyle='#32284e';ctx.fillRect(0,0,768,416);ctx.imageSmoothingEnabled=false;ctx.drawImage(get('cv').nativeCanvas,0,24,384,384);const w=h.walk();w.x=96;w.y=108;w.tx=96;w.ty=108;h.drawScene(Date.now());ctx.drawImage(get('cv').nativeCanvas,384,24,384,384);ctx.fillStyle='#fff0d9';ctx.font='16px sans-serif';ctx.fillText('Vorne',12,18);ctx.fillText('Hinten',396,18);fs.writeFileSync(process.env.LF_PREVIEW_PATH,panel.toBuffer('image/png'))}});
+test('feeding, sleep, and care state still work',()=>{let {h}=game(seed());h.feed(0);assert.equal(h.state().h,100);h.light();assert.equal(h.state().sleep,true);h.light();assert.equal(h.state().sleep,false)});
