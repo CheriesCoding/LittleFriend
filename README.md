@@ -23,6 +23,12 @@ Ein kleines virtuelles Haustier für den Browser. Eine einzige HTML-Datei, keine
 - Das Zimmer wechselt automatisch passend zur Jahreszeit. Weihnachten, Halloween und der jährliche Geburtstag (ab dem ersten Jahrestag) haben eigene Dekoration. Du kannst je Ereignis und Kalenderjahr ein Geschenk öffnen, in einem bebilderten Enthüllungsfenster ansehen und in der Sammlung behalten. Gesammelte Objekte haben eigene Pixelgrafiken: Little Friend holt sie gelegentlich selbst zum Spielen hervor; per Tipp auf ein Sammlungsbild kannst du das ebenfalls auslösen. Die Sammlung zeigt auch bereits vorhandene Geschenke mit Jahr und Anzahl. Geschenke und Geburtstag sind Bestandteil des lokalen Spielstands und des bestehenden Exports.
 - Die Bewegungsanimation respektiert die Systemeinstellung für reduzierte Bewegung. Bestehende Spielstände werden beim Laden ergänzt, nicht zurückgesetzt.
 
+## Freischaltbare Zimmer und Spielmünzen
+
+- Über „Zimmer“ kannst du die Hintergründe als Vorschaubilder ansehen und wechseln. 5 Münzen pro gewonnenem Minispiel, 2 fürs Mitspielen.
+- Das Baumhaus kostet 15 Spielmünzen, das Weltraumzimmer schaltet sich beim Erwachsenwerden frei. Der Weihnachtsstern und der Halloween-Kürbis schalten Schneehütte und Kürbishaus frei, auch wenn du das Geschenk bereits in einem alten Spielstand gesammelt hattest. Alle Zimmer haben eigene Farbwelten, Fenster und Gegenstände (Ball, Tannenzapfen, Rakete, Schlitten, Laterne).
+- Das Tier beschäftigt sich länger mit Objekten, wechselt zwischen Herumlaufen, Fenster, Spielzeug und gesammelten Geschenkobjekten. Automatische Aktivitäten wiederholen sich nicht direkt und haben eine Pause von mindestens 20 Sekunden. Coins, Zimmer und Geschenke bleiben auch beim nächsten Tier erhalten; ein bewusstes Zurücksetzen löscht den Spielstand.
+
 ## Tests
 
 Das Spiel selbst ist weiterhin ohne Installation spielbar. Die optionalen Logik- und Canvas-Tests laufen mit Node.js und `@napi-rs/canvas`:

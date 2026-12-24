@@ -40,6 +40,11 @@ with sync_playwright() as pw:
     assert page.locator('#ov .gift-card img').is_visible()
     page.locator('#ov .gift-card').first.click()
     assert not page.locator('#ov').is_visible()
+    page.locator('#rooms').click()
+    assert page.locator('[data-room=snow] img').is_visible()
+    assert page.locator('[data-room=forest]').is_disabled()
+    page.locator('[data-room=snow]').click()
+    assert not page.locator('#ov').is_visible()
     assert not page.locator('#gift').is_visible()
     page.reload()
     assert not page.locator('#gift').is_visible(), 'gift was not persisted'
@@ -59,6 +64,10 @@ with sync_playwright() as pw:
     page.locator('#xg').click()
     page.reload()
     assert page.locator('#lvt').inner_text() == 'LV 2'
+    page.locator('#rooms').click()
+    assert not page.locator('[data-room=space]').is_disabled()
+    page.locator('[data-room=space]').click()
+    assert not page.locator('#ov').is_visible()
     page.locator('#bar button').nth(2).click()
     page.wait_for_function("document.querySelector('#cv').className==='dark'",timeout=7000)
     page.locator('#bar button').nth(2).click()
@@ -72,6 +81,12 @@ with sync_playwright() as pw:
         assert proportion <= .72, proportion
         assert .98 <= page.locator('#cv').bounding_box()['width'] / page.locator('#cv').bounding_box()['height'] <= 1.02
         print('fits',width,height)
+    # Simulate a saved balance, through the actual import dialog; buy once and reload.
+    legacy['s'].update(coins=15,rooms=['home'],room='home')
+    page.locator('#imp').click();page.locator('#xt').fill(base64.b64encode(json.dumps(legacy).encode()).decode());page.locator('#xg').click()
+    page.locator('#rooms').click();page.locator('[data-room=forest]').click()
+    assert '0' in page.locator('#rooms').inner_text()
+    page.reload();page.locator('#rooms').click();assert 'Aktiv' in page.locator('[data-room=forest]').inner_text()
     assert not errors, errors
     print('Browser smoke test passed.')
     browser.close()
