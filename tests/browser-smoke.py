@@ -61,6 +61,9 @@ with sync_playwright() as pw:
         page.wait_for_timeout(300)
         size=page.evaluate('({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight})')
         assert size['sw'] <= width and size['sh'] <= height, size
+        proportion = page.locator('#cv').bounding_box()['width'] / page.locator('.egg').bounding_box()['width']
+        assert proportion <= .72, proportion
+        assert .98 <= page.locator('#cv').bounding_box()['width'] / page.locator('#cv').bounding_box()['height'] <= 1.02
         print('fits',width,height)
     assert not errors, errors
     print('Browser smoke test passed.')
